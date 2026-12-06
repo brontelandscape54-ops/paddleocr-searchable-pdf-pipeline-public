@@ -4,7 +4,7 @@
 
 This document explains, for public users, how PaddleOCR Searchable PDF Pipeline grew out of practical OCR work, which alternatives were compared, which failures were encountered, and why the current architecture looks the way it does.
 
-This project does not propose a new OCR model. It packages existing PaddleOCR components into a reproducible workflow for real-world OCR archiving of Japanese historical documents, classical materials, institutional publications, and similarly difficult page layouts.
+This project does not propose a new OCR model. It packages PaddleOCR into a reproducible workflow for generating searchable PDFs from documents including tables and lists. It grew out of Japanese historical-document OCR work, but does not implement specialized recognition or layout analysis for classical books.
 
 The timings, character counts, cell counts, and similarity values below were measured on specific development material, hardware, and settings. They are **not** intended as general-purpose OCR benchmarks. The purpose of the experiments was practical: to determine which architecture could reliably support continued OCR archiving of the documents that motivated the project.
 
@@ -466,7 +466,7 @@ The value of this repository is not in reinventing PaddleOCR itself. It is in tu
 ```text
 OCR-safe input
 → recognition
-→ structured intermediate outputs
+→ recognized strings, coordinates and confidence scores (JSON)
 → rare-CJK font fallback
 → original-image-preserving searchable PDF
 → CMap compatibility

@@ -2,35 +2,45 @@
 
 English | [日本語](README.md)
 
-A practical pipeline for turning PDFs, single images, or image folders into searchable PDFs and structured OCR outputs with PaddleOCR.
+A practical tool for turning PDFs, single images, or image folders into searchable PDFs and OCR text and JSON files with PaddleOCR. A single command handles page preparation, recognition, PDF generation, compression when available, and output verification and packaging.
+
+The project began with OCR work on documents containing tables and lists of printed horizontal Japanese text. It uses PaddleOCR recognition and text-region coordinates to make text inside tables searchable as well as ordinary body text.
 
 > This is an unofficial independent project using PaddleOCR. It is not affiliated with or endorsed by PaddlePaddle.
 
-## Why this pipeline?
+## Features
 
-- **Designed with Japanese historical documents in mind** — useful for old forms, variant characters, and CJK extension characters.
-- **Preserves the original scanned page** — the visible PDF page remains the source image; OCR is added as an invisible Unicode text layer.
-- **Preserves tables, illustrations, marginalia, and complex layouts visually** — the pipeline does not redraw the page from OCR text.
-- **Character-by-character font fallback** — M PLUS 1p is combined with Jigmo/Jigmo2/Jigmo3 for broad CJK coverage.
-- **Reproducible setup and validation** — pinned OCR dependencies, verified font downloads, PDF/CMap regression tests, and searchable-text verification.
+- **OCR for documents containing tables and lists** — uses PaddleOCR, which performed well on the table material examined during development.
+- **Automatic searchable PDFs** — invisible Unicode text is placed over page images, retaining the visual appearance of tables, rules, and illustrations.
+- **Multi-page processing** — automates page preparation, OCR, PDF merging and validation, with a 150-dpi PDF when Ghostscript is available.
+- **Saved OCR results** — packages per-page and merged text, JSON containing recognized strings, text-region coordinates and confidence scores, and run records in a ZIP archive.
+- **Japanese font coverage** — M PLUS 1p and Jigmo/Jigmo2/Jigmo3 help embed recognized old forms, variant characters, and CJK extension characters into the PDF text layer. This does not improve the recognition model itself.
+- **Validation and long-term preservation** — records input identities, runtime information and observations of model-cache candidates, and verifies extractable PDF text and ZIP integrity.
 
-## Why the production path centers on PaddleOCR
+## Why PaddleOCR was selected
 
-Marker was also tested in depth during development, and its recognition quality was very good where OCR succeeded. A working image-preserving searchable PDF was built from Marker `blocks.json` text and bounding-box output, so Marker was **not** rejected because its OCR quality was poor or because it could not support searchable-PDF generation.
+NDL Classical OCR Lite and Yomitoku were useful for ordinary body text, but some bibliographic lists and other printed horizontal Japanese tables were difficult to process satisfactorily. Marker, NDL Classical OCR Lite, Yomitoku and PaddleOCR were therefore compared on the same material.
 
-The practical problem was operational cost on the development machine. Marker text recognition was heavy enough to make multi-page processing difficult, including MPS out-of-memory failures. With OCR disabled, however, Marker TableCell detection was fast, so an intermediate hybrid architecture was explored: Marker for table structure and PaddleOCR for text recognition.
+In June 2026, a comparison using 231 Marker TableCells as a common frame yielded the following results.
 
-The evaluation was then refined step by step, from character counts and whole-output similarity to an image-backed 168-cell comparison and direct assignment of PaddleOCR boxes into Marker TableCells. For the representative material, PaddleOCR alone provided usable recognition and bounding boxes. Because the final requirement was not perfect spreadsheet-style table reconstruction, but **preserving the original page while making its text searchable**, the production architecture was simplified to a PaddleOCR-centered pipeline.
+| OCR | Mean string similarity to Marker | Exact matches among cells with text in both outputs |
+| --- | ---: | ---: |
+| PaddleOCR small | 96.1% | 86.8% (158/182) |
+| Yomitoku-full | 87.9% | 66.8% (125/187) |
+| Yomitoku-lite | 87.1% | 64.7% (121/187) |
+| NDL Classical OCR Lite | 77.6% | 62.0% (114/184) |
 
-For the practical problems that motivated the project, the OCRmyPDF/Tesseract detour, the Marker/NDL/Yomitoku/PaddleOCR comparisons, timing measurements, and the limitations of the evaluation methods, see [Development Background and Design Rationale](docs/DEVELOPMENT_BACKGROUND_en.md).
+Marker is not ground truth, and assignment of text regions to cells can affect these results. These figures are a relative comparison on specific material and settings at the time, not general OCR accuracy or a guarantee of current performance. They nevertheless provided evidence that PaddleOCR recognition and coordinates were promising for the target table documents.
 
-## Layout preservation: tables and figures
+Marker also gave good recognition results, but its processing cost on the development machine was high, with MPS out-of-memory failures during multi-page processing. A hybrid using Marker for table structure and PaddleOCR for recognition was explored. For searchable PDFs, directly using PaddleOCR text and coordinates proved sufficient, so the production pipeline was simplified.
 
-The searchable PDF keeps the original scanned page as the visible layer and places OCR text over it as an invisible Unicode text layer. As a result, tables, ruled lines, illustrations, seals, marginal notes, unusual line arrangements, and other complex visual layouts remain visually unchanged instead of being reconstructed from OCR output.
+See [Development Background and Design Rationale](docs/DEVELOPMENT_BACKGROUND_en.md) and [OCR Selection History Supplement](docs/OCR_SELECTION_HISTORY_SUPPLEMENT_en.md) for the comparison history and evaluation limits.
 
-This is especially useful for historical materials where the page itself carries information that would be lost by converting the document into plain text alone.
+## Searchable PDFs for documents containing tables
 
-**Important:** this is not a dedicated table-structure extraction engine. It does not promise to reconstruct tables as editable spreadsheets or recover logical row/column structure perfectly. Its strength is preserving the original visual layout while adding searchability and copyable text.
+Recognition of text inside tables is provided by PaddleOCR. This tool uses recognized strings and text-region coordinates to add an invisible text layer to page images. It preserves the visual appearance of rules, tables and illustrations without reconstructing rows or columns, while making recognized text searchable and copyable.
+
+This is not logical table extraction into Excel or CSV. The Markdown output collects recognized text by page; it does not reconstruct table or heading structure automatically. The tool does not provide specialized recognition models or layout analysis for classical books or cursive historical handwriting.
 
 ## Pipeline
 
