@@ -360,8 +360,10 @@ PDF / image / image folder
 → searchable PDF generation
 → page merge
 → extracted-text verification
-→ optional Ghostscript compression
+→ default 150-dpi compression when Ghostscript is available
 → post-compression text-retention verification
+→ verified OCR ZIP with identity and preservation records
+→ cleanup of known intermediates
 ```
 
 Per-page JSON is retained so that PDF rendering, font handling, and verification can be improved later without rerunning OCR.
@@ -450,6 +452,14 @@ The public-release work added or formalized:
 A clean exported tree was tested from fresh local environments, successfully completing environment creation, font retrieval, regression tests, supplementary-plane PDF validation, and the static smoke test.
 
 ## 20. Current scope and limitations
+
+In November 2026, preservation for future comparison across OCR engine and model updates became an explicit design goal alongside searchable-PDF generation.
+
+The pipeline records original and prepared inputs, actual OCR raster hashes, runtime information, and observed model-cache candidates. Input identity is checked across OCR. Existing jobs are never resumed by the CLI; each run uses a fresh job.
+
+Hashes cannot reconstruct deleted images or model files. Cache observations do not prove which individual files the engine opened. Actual source material and model files needed for reproduction must be preserved separately.
+
+See sections 19–24 of the [Pipeline Hardening History](PIPELINE_HARDENING_HISTORY_en.md) for the development history.
 
 The value of this repository is not in reinventing PaddleOCR itself. It is in turning practical lessons from Japanese-document OCR work into a reusable workflow covering:
 

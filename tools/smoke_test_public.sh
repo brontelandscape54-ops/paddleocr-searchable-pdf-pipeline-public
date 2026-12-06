@@ -27,6 +27,7 @@ required_files=(
   "requirements-helper.txt"
   "paddleocr_cli.py"
   "tools/finalize_paddle_outputs.py"
+  "tools/capture_paddle_preservation.py"
   "paddle_batch_ocr.py"
   "paddle_json_to_searchable_pdf.py"
   "docs/DEVELOPMENT_BACKGROUND.md"
@@ -134,6 +135,7 @@ python3 -m py_compile \
   "$ROOT/paddle_batch_ocr.py" \
   "$ROOT/paddleocr_cli.py" \
   "$ROOT/tools/finalize_paddle_outputs.py" \
+  "$ROOT/tools/capture_paddle_preservation.py" \
   "$ROOT/paddle_json_to_searchable_pdf.py" \
   "$ROOT/code/aggregate_paddle_outputs.py" \
   "$ROOT/code/compress_pdf_150dpi.py" \
@@ -244,7 +246,7 @@ from pypdf import PdfReader
 
 job = Path(sys.argv[1])
 
-archives = list(job.glob("*_ocr_bundle.zip"))
+archives = list(job.glob("*_paddle_ocr_bundle.zip"))
 normal_pdfs = list(
     (job / "searchable_pdf").glob("*_paddleocr_searchable.pdf")
 )
@@ -269,6 +271,8 @@ with zipfile.ZipFile(archive) as bundle:
     ), "Page OCR JSON missing from ZIP"
 
     assert "logs/timing_summary.log" in members
+    for name in ("00_input_identity.json", "00_prepared_input_identity.json", "00_ocr_runtime_provenance.json"):
+        assert "logs/" + name in members, name
     assert "logs/finalization_status.log" not in members
     assert not any(item.endswith(".pdf") for item in members)
 

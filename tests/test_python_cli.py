@@ -155,25 +155,23 @@ class PythonCliTests(unittest.TestCase):
             (source / "page_01.png").write_bytes(b"changed")
             self.assertNotEqual(first, cli.input_identity(source, **kwargs))
 
-    def test_job_identity_rejects_legacy_and_mismatched_resume_without_writes(self):
+    def test_job_identity_rejects_all_existing_jobs_without_writes(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            job = root / "job"
-            logs = job / "logs"
-            logs.mkdir(parents=True)
-            original = job / "existing_marker.txt"
-            original.write_text("protected", encoding="utf-8")
-            identity = {"version": 1, "input_path": "/a", "source": {"sha256": "A"}}
-            with self.assertRaisesRegex(cli.PipelineError, "入力識別記録がない"):
-                cli.validate_job_identity(job, identity)
-            record = logs / cli.INPUT_IDENTITY_FILENAME
-            record.write_text('{"version": 1, "input_path": "/b"}', encoding="utf-8")
-            with self.assertRaisesRegex(cli.PipelineError, "一致しません"):
-                cli.validate_job_identity(job, identity)
-            self.assertEqual(original.read_text(encoding="utf-8"), "protected")
-            self.assertEqual(record.read_text(encoding="utf-8"), '{"version": 1, "input_path": "/b"}')
-            record.write_text(json.dumps(identity), encoding="utf-8")
+            job = Path(directory) / "job"
+            identity = {"version": 1, "source": {"sha256": "A"}}
             cli.validate_job_identity(job, identity)
+            job.mkdir()
+            with self.assertRaisesRegex(cli.PipelineError, "既存jobは再開できません"):
+                cli.validate_job_identity(job, identity)
+            logs = job / "logs"
+            logs.mkdir()
+            record = logs / cli.INPUT_IDENTITY_FILENAME
+            record.write_text(json.dumps(identity), encoding="utf-8")
+            before = record.read_bytes()
+            with self.assertRaisesRegex(cli.PipelineError, "既存jobは再開できません"):
+                cli.validate_job_identity(job, identity)
+            self.assertEqual(record.read_bytes(), before)
+            self.assertEqual(list(logs.iterdir()), [record])
 
     def test_python_child_env_forces_utf8_without_mutating_inputs(self):
         supplied = {"MY_STAGE_SETTING": "kept", "PYTHONIOENCODING": "cp1252"}

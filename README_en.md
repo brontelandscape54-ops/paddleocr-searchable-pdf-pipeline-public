@@ -45,7 +45,8 @@ PDF / image / image folder
 → searchable PDF pages
 → merged searchable PDF
 → searchable-text verification
-→ optional Ghostscript-compressed searchable PDF
+→ default 150-dpi compressed PDF when Ghostscript is available
+→ verified OCR bundle publication and intermediate cleanup
 ```
 
 The searchable-PDF renderer embeds real TrueType fonts and checks each font's cmap before selecting a font for each character.
@@ -56,7 +57,8 @@ The **Python CLI is the sole supported OCR execution entry point**. The legacy B
 
 - **macOS (Apple Silicon):** A disposable public export built fresh Python environments, downloaded fonts, and processed a synthetic one-page image into a searchable PDF, including a Ghostscript-compressed version with preserved extractable text, on Python 3.10.4.
 - **Physical Boot Camp Windows x64:** Python 3.13.15 AMD64 built fresh Python environments and Japanese fonts in a formal fresh public checkout, where preflight was verified on a real PDF with a Japanese path. In a separate disposable public test checkout, a real ten-page Japanese document completed end-to-end OCR, searchable-PDF generation, verified ZIP finalization, and default intermediate cleanup. A cold model-cache test downloaded the OCR models automatically, `--keep-intermediates` was verified, and Ghostscript 10.08.0 performed actual 150dpi compression with 616/616 extracted characters retained on the one-page compression test.
-- **Scope note:** the Windows real-document run verifies end-to-end pipeline behavior; it is not a quantitative OCR-accuracy evaluation.
+- **Preservation features introduced in November 2026:** Real OCR was tested on both Apple Silicon and Intel Macs. On December 7, 2026, the public candidate passed all 71 regression tests and a real OCR run on a synthetic one-page Japanese image PDF using existing runtimes. The normal and 150-dpi PDFs retained identical extracted text after whitespace removal (88 characters), and all three preservation records matched their copies inside the ZIP.
+- **Scope note:** The latest preservation features have not been revalidated on physical Windows hardware or through a completely fresh installation. The OCR runs above are functional tests, not quantitative OCR-accuracy evaluations.
 - **Not yet verified:** Linux end-to-end, Windows ARM64, and Windows x64 emulation on ARM. These specific tests do not establish compatibility across all Python and OS combinations.
 
 This project uses Python 3.10–3.13, PaddleOCR / PaddleX / ONNX Runtime from `requirements-paddle.txt`, and PDF/image helpers from `requirements-helper.txt`. Ghostscript is optional and used only for the compressed PDF variant.
@@ -93,7 +95,7 @@ py -V:3.13 tools/setup_fonts.py --install-fonts
 
 The tested Windows x64 host needed Microsoft Visual C++ Redistributable x64 for ONNX Runtime DLL loading. The Python CLI configures UTF-8 for its child-process logs; manual PowerShell encoding environment overrides are unnecessary.
 
-**Input** can be a PDF, a single image, or a directory of page images. Use a new job name for a changed input or changed processing settings. The Python CLI refuses to reuse an existing job with a missing or mismatched input-identity record.
+**Input** can be a PDF, a single image, or a directory of page images. The Python CLI requires a new job name for every run and refuses to resume any existing job.
 
 ### Subsequent runs (after first-time setup)
 
@@ -117,7 +119,7 @@ Set-Location "C:\path\to\paddleocr-searchable-pdf-pipeline"
 
 Copy the input path from File Explorer with “Copy as path” and paste it into PowerShell. Dragging the file into the terminal may also insert its path, depending on the terminal environment. The executable paths above have no spaces, so PowerShell’s call operator `&` and executable-path quotes are unnecessary. For an executable path containing spaces, use the `& "C:\path with spaces\python.exe" ...` form.
 
-Omitting the job name creates a new timestamped job. Use a new job name whenever rerunning OCR after a completed job, including for unchanged input. Inspect logs before deciding how to handle an incomplete job; never reuse a job with changed input or settings. See the setup examples above for explicit job name and DPI arguments.
+Omitting the job name creates a new timestamped job. Use a new job name whenever rerunning OCR, including after an interruption and for unchanged input. See the setup examples above for explicit job name and DPI arguments.
 
 ## Japanese font fallback
 
@@ -225,7 +227,7 @@ A successful standard Python CLI run leaves:
 
 ```text
 jobs/<job_name>/
-├── <name>_ocr_bundle.zip
+├── <name>_paddle_ocr_bundle.zip
 ├── searchable_pdf/
 │   ├── <name>_paddleocr_searchable.pdf
 │   └── <name>_paddleocr_searchable_small_150dpi.pdf  # when Ghostscript is available
@@ -270,9 +272,23 @@ explicitly pass `--keep-intermediates`.
 Do not indiscriminately delete existing jobs:
 failed runs and jobs from earlier versions may contain useful diagnostic data.
 
+### Input identity and long-term preservation
+
+The Python CLI requires a fresh job directory for every run, even after an interrupted run and even for identical input. Successful jobs retain these records in their ZIP and logs:
+
+- `00_input_identity.json`: original input and settings (existing version 1 format).
+- `00_prepared_input_identity.json`: prepared input, natural-order image-to-page mapping, OCR PNG hashes/dimensions/sizes, helper environment and pipeline identity.
+- `00_ocr_runtime_provenance.json`: OCR interpreter and package versions, before/after hashes of known model-cache candidates.
+
+Cache observations do not prove which individual files the engine opened. Consult the OCR initialization log as well. Hashes record stage-boundary observations and cannot restore deleted images or model bytes. Ambiguous equal natural-sort keys are rejected.
+
+Identity and preservation records can include local input and runtime paths. Review their contents before sharing OCR artifacts or logs with others.
+
+Keep a completed job as a whole directory in any chosen location. Preserve its actual input and any necessary split manifest separately. Existing jobs are not retroactively modified. Direct low-level batch-script reprocessing is outside this CLI policy.
+
 ## Re-running OCR
 
-A verified ZIP belonging to a completed job is never overwritten.
+Existing jobs, whether completed or interrupted, are never resumed or overwritten by the CLI.
 Use a new job name even when rerunning the same input and settings.
 
 ```bash

@@ -42,7 +42,7 @@ class PaddleOutputBundleTests(unittest.TestCase):
 
         self.root = Path(temporary.name)
         self.job = self.root / "jobs" / "sample_job"
-        self.archive = self.job / f"{STEM}_ocr_bundle.zip"
+        self.archive = self.job / f"{STEM}_paddle_ocr_bundle.zip"
 
         self.original_input = write_file(
             self.root / "original_input.pdf",

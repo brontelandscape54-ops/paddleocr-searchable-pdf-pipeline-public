@@ -521,6 +521,65 @@ During September 2026 public-release preparation, font distribution, supplementa
 
 The repository is therefore not merely a wrapper around PaddleOCR. Its current architecture is the accumulated result of **turning concrete failures from real document processing into explicit pipeline behavior and validation rules**.
 
+## 19. Migration to the Python CLI (September 2026)
+
+The macOS-oriented Bash entry points were replaced by a common Python CLI for macOS and Windows.
+On September 26, 2026, the legacy Bash OCR entry points were retired. The Python CLI became the sole supported OCR entry point.
+
+OCR and PDF/image helper environments were separated, with explicit environment setup and font retrieval. Fresh environment creation was tested on a physical Windows x64 host; a separate disposable public checkout was used to verify end-to-end OCR, searchable-PDF generation and finalization on a real ten-page document.
+
+## 20. Output finalization and cleanup (September 2026)
+
+Verified ZIP bundles became the standard way to package structured OCR results for long-term retention. They contain aggregated text, per-page compact JSON and TXT, execution settings, summaries and stage logs.
+
+Known intermediate files are cleaned up only after successful archive verification and publication. Failures before finalization retain diagnostic intermediates, and existing ZIPs are never overwritten.
+Searchable PDFs remain outside the ZIP. The `--keep-intermediates` option retains intermediate files for inspection.
+
+## 21. Default 150-dpi PDF generation (October 2026)
+
+On October 16, 2026, the 150-dpi compressed searchable PDF became a default output when Ghostscript is available.
+Without Ghostscript, the normal searchable PDF is generated. Explicit options can require or disable compression.
+
+Page count and extracted text are checked after compression. A compression-stage failure is not treated as successful completion.
+
+## 22. Long-term preservation (November 27, 2026)
+
+The design was extended to support future comparisons of OCR results across engine and model updates.
+Two records were added alongside the original input identity:
+
+- `00_prepared_input_identity.json`: prepared input, natural-order page mapping, actual OCR PNG SHA-256 hashes, dimensions, sizes, helper and pipeline identity.
+- `00_ocr_runtime_provenance.json`: OCR interpreter, package versions, and before/after observations of known model-cache candidates.
+
+Original inputs, prepared inputs and OCR rasters are checked across OCR. Ambiguous equal natural-sort keys are rejected.
+
+These records describe stage-boundary observations. They do not trace every model file actually opened by the engine, and cannot reconstruct deleted images or model files.
+
+## 23. Job protection and cross-engine comparison (November 2026)
+
+To avoid accidental reuse of previous recognition results, the Python CLI now refuses to resume any existing job, whether completed or interrupted.
+Preserve completed jobs as whole directories and use a new job for each OCR run. Keep actual source material, necessary split manifests and model files separately.
+
+On November 29, 2026, new OCR bundles were named `<stem>_paddle_ocr_bundle.zip` to distinguish PaddleOCR artifacts from outputs of other engines. Existing jobs and archives are not retroactively changed.
+The OCR recognition and searchable-PDF rendering algorithms were not changed by these preservation updates.
+
+## 24. Validation and remaining limits (December 7, 2026)
+
+The preservation-enabled pipeline was exercised on both Apple Silicon and Intel Macs.
+On December 7, 2026, a 41-file public candidate passed static checks and all 71 regression tests.
+
+A real OCR run was then performed on a synthetic one-page Japanese image-only PDF, reusing existing runtimes, fonts and cached models.
+
+- OCR input: 1240 × 1754 pixels at 180 dpi
+- OCR: 6 lines, 89 characters, no unsupported font characters
+- Normal and 150-dpi PDFs: identical extracted text after whitespace removal, 88 characters
+- Ghostscript: 10.07.1
+- Verified ZIP: 24 members, 12,665 bytes
+- All three identity/preservation records matched their byte-for-byte copies inside the ZIP
+- Finalization and intermediate cleanup: successful
+
+This is an end-to-end functional test on a specific synthetic document, not a general OCR-accuracy benchmark.
+A completely fresh setup of the latest version, physical Windows revalidation, Linux end-to-end execution, native Windows ARM64 and Windows x64 emulation on ARM remain unverified.
+
 ---
 
 For the OCR-engine-selection history, see [OCR Selection History Supplement](OCR_SELECTION_HISTORY_SUPPLEMENT_en.md). For the overall public-facing rationale, see [Development Background and Design Rationale](DEVELOPMENT_BACKGROUND_en.md).

@@ -225,7 +225,7 @@ def create_verified_bundle(
     ):
         raise ValueError(f"Invalid output stem: {stem!r}")
 
-    archive = job / f"{stem}_ocr_bundle.zip"
+    archive = job / f"{stem}_paddle_ocr_bundle.zip"
 
     if archive.exists() or archive.is_symlink():
         raise FileExistsError(f"Archive already exists: {archive}")

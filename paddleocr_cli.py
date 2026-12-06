@@ -231,36 +231,11 @@ def input_identity(
 
 
 def validate_job_identity(job: Path, identity: dict[str, object]) -> None:
-    """Refuse unsafe reuse *before* writing logs or touching existing page/JSON files."""
-    if not job.exists():
-        return
-    if job.is_symlink() or not job.is_dir():
-        raise PipelineError(f"job出力先が安全なフォルダではありません: {job}")
-    if any(job.glob("*_ocr_bundle.zip")):
+    """Fresh-job policy in this preservation trial; never reuse cached OCR."""
+    if job.exists() or job.is_symlink():
         raise PipelineError(
-            f"既にZIPが存在するjobは再実行できません: {job}。"
+            f"既存jobは再開できません（ZIPの有無を問いません）: {job}。"
             "新しいjob名を指定してください。"
-        )
-    if not any(job.iterdir()):
-        return
-    record = job / "logs" / INPUT_IDENTITY_FILENAME
-    if not record.is_file():
-        raise PipelineError(
-            f"既存jobには入力識別記録がないため安全に再開できません: {job}。"
-            "元のjobを残し、別のjob名を指定してください。"
-        )
-    try:
-        stored = json.loads(record.read_text(encoding="utf-8"))
-    except (ValueError, UnicodeError) as exc:
-        raise PipelineError(
-            f"既存jobの入力識別記録を読み取れません: {record}。"
-            "元のjobを残し、別のjob名を指定してください。"
-        ) from exc
-    if stored != identity:
-        raise PipelineError(
-            f"入力ファイルの内容・パス、画像フォルダの構成、または処理設定が"
-            f"既存jobと一致しません: {job}。"
-            "既存のOCR結果を再利用せず、別のjob名を指定してください。"
         )
 
 
@@ -305,7 +280,7 @@ def run_finalization(
 ) -> Path:
     """Run finalization and record its overall result outside the ZIP."""
     log_path = job / "logs" / "finalization_status.log"
-    archive = job / f"{stem}_ocr_bundle.zip"
+    archive = job / f"{stem}_paddle_ocr_bundle.zip"
 
     if log_path.is_symlink():
         raise PipelineError(f"Unsafe finalization status log: {log_path}")
@@ -389,6 +364,8 @@ def run_pipeline(
         max_pixels=max_pixels, long_edge=long_edge,
     )
     validate_job_identity(job, identity)
+    job.parent.mkdir(parents=True, exist_ok=True)
+    job.mkdir(exist_ok=False)
     for key in ("preprocessed", "pages", "ocr", "output", "pdf_pages", "logs"):
         folder = paths[key]
         assert isinstance(folder, Path)
@@ -483,7 +460,31 @@ def run_pipeline(
         ]
         if overwrite:
             ocr_command.append("--overwrite")
+        provenance_tool = str(root / "tools/capture_paddle_preservation.py")
+        raster_args = ["--logs", str(logs), "--prepared", str(normalized_input),
+                       "--pages", str(path("pages"))]
+        if input_identity(input_path, dpi=dpi, normalize_pdf=normalize_pdf,
+                          max_pixels=max_pixels, long_edge=long_edge) != identity:
+            raise PipelineError("Original input changed before OCR")
+        run_stage("01_5_raster_identity", [str(helper), provenance_tool,
+                  "raster-before", *raster_args], logs)
+        run_stage("01_6_runtime_identity", [str(paddle), provenance_tool,
+                  "runtime-before", "--logs", str(logs)], logs, env=ocr_env)
         run_stage("02_paddle_ocr", ocr_command, logs, env=ocr_env)
+        run_stage("02_5_runtime_identity", [str(paddle), provenance_tool,
+                  "runtime-after", "--logs", str(logs)], logs, env=ocr_env)
+        run_stage("02_6_raster_identity", [str(helper), provenance_tool,
+                  "raster-after", *raster_args], logs)
+        if input_identity(input_path, dpi=dpi, normalize_pdf=normalize_pdf,
+                          max_pixels=max_pixels, long_edge=long_edge) != identity:
+            raise PipelineError("Original input changed across OCR")
+        for filename, state in (
+            ("00_prepared_input_identity.json", "verified_after_ocr"),
+            ("00_ocr_runtime_provenance.json", "observed_after_ocr"),
+        ):
+            record = logs / filename
+            if not record.is_file() or json.loads(record.read_text(encoding="utf-8")).get("state") != state:
+                raise PipelineError(f"Preservation record missing or incomplete: {record}")
         run_stage(
             "03_aggregate_outputs",
             [str(helper), str(root / "code/aggregate_paddle_outputs.py"),

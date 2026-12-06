@@ -59,7 +59,7 @@ class SyntheticCliEndToEndTests(unittest.TestCase):
             dt.datetime(2026, 9, 26),
         )
         self.job = self.paths["job"]
-        self.archive = self.job / "original_ocr_bundle.zip"
+        self.archive = self.job / "original_paddle_ocr_bundle.zip"
 
         # The CLI uses ROOT to find its helper script. Copy that script
         # into the isolated test root; do not operate on repository jobs.
@@ -116,6 +116,13 @@ class SyntheticCliEndToEndTests(unittest.TestCase):
                     / "paddle_batch_summary.csv",
                     b"page,status\npage_0001.png,ok\n",
                 )
+
+            elif label in ("02_5_runtime_identity", "02_6_raster_identity"):
+                filename, state = {
+                    "02_5_runtime_identity": ("00_ocr_runtime_provenance.json", "observed_after_ocr"),
+                    "02_6_raster_identity": ("00_prepared_input_identity.json", "verified_after_ocr"),
+                }[label]
+                write_file(logs / filename, json.dumps({"state":state}).encode("utf-8"))
 
             elif label == "03_aggregate_outputs":
                 for extension, content in (
@@ -279,6 +286,8 @@ class SyntheticCliEndToEndTests(unittest.TestCase):
         with zipfile.ZipFile(self.archive) as bundle:
             self.assertIsNone(bundle.testzip())
             names = set(bundle.namelist())
+            self.assertIn("logs/00_prepared_input_identity.json", names)
+            self.assertIn("logs/00_ocr_runtime_provenance.json", names)
             self.assertIn(
                 "logs/timing_summary.log",
                 names,
