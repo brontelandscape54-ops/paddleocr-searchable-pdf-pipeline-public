@@ -509,6 +509,25 @@ On ordinary body text under matching recorded 180-dpi raster conditions on Novem
 
 These are AI image reviews with access to OCR outputs, not independently human-validated random-sample benchmarks. They support selecting NDL first for body text and Paddle first for table amounts in these materials, with important positions checked against the original image. They do not establish 100% recognition on all tables, superiority on all Japanese documents, or logical cell reconstruction. Source documents, actual amounts and original OCR data are private; only anonymized aggregates, methods and limitations are included here.
 
+### Four-condition strict reassessment on matched upright images (December 9)
+
+To distinguish recognition on properly oriented input from robustness to rotated writing, standard NDLOCR-Lite 1.3.1 CPU was run on six physical budget-table pages (180 dpi, 90-degree rotation, 1488 × 2103 px). On the Mac, the source upright PNGs and RGB hashes were checked and prepared PNGs with the same SHA-256 hashes as the historical Paddle inputs were regenerated. All six prepared PNG hashes matched before and after NDL OCR and during rescoring. Historical Paddle native results were reused rather than rerunning Paddle.
+
+| 537 nonblank amount positions, identical strict rule | NDLOCR-Lite | PaddleOCR |
+| --- | ---: | ---: |
+| Original layout | 351 (65.4%) | 438 (81.6%) |
+| Upright | 333 (62.0%) | 530 (98.7%) |
+
+All four conditions used the same 702 cell rectangles, transforming old coordinates into the upright coordinate system. A nonblank position matches only if exactly one nonempty OCR item has its bounding-box center within the half-open rectangle and its string matches after removing commas and surrounding whitespace. Negative markers and periods are retained, with no out-of-boundary rescue or prefix extraction from merged notes. All 165 blanks matched in every condition. The earlier review-assisted scores (original NDL 354, original Paddle 438, upright Paddle 537) remain distinct from these strict scores.
+
+None of the 142 printed zeros matched in upright NDL (133 recognized as 10, 5 as 00, 4 unassigned); nonzero matches were 333/395. The strict upright difference was 36.7 percentage points, indicating issues beyond orientation alone. This remains a selected sample with AI references awaiting independent human review, not a fully controlled replay of historical and current runtimes/renderers, a pure character classifier comparison, or a matched throughput benchmark.
+
+### Body-text layers and the role of preprocessing tools
+
+The selected native line mappings for the body-text comparison were rechecked; after excluding four personnel-list lines, the within-paragraph inversion counts were recalculated as NDL 0/769 and Paddle 679/769. These are not direct measurements of PDF text-layer order. The current `paddle_json_to_searchable_pdf.py` places strings horizontally in bounding rectangles, ordered by top and left coordinates, without dedicated vertical-text placement or multi-column reading-order reconstruction. For body text, especially vertical writing or multiple columns, consider another OCR tool with recognition and text-layer generation appropriate to the material.
+
+[PDF Workbench](https://github.com/brontelandscape54-ops/pdf-workbench-public) v0.2.0 supports region splitting, individual OCR rotation and restoration of externally OCR-processed pages to their original layout and orientation. Users can separate body text and tables, choose suitable engines, and reassemble results with the split-document page count, order and positional relationships preserved. It does not automatically classify regions semantically or select OCR engines. The complete mixed-engine workflow was not tested here. Recognition and text-layer quality require separate checks.
+
 ---
 
 For technical usage, see the [README](../README_en.md).

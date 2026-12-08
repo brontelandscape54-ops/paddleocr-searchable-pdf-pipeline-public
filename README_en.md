@@ -38,18 +38,29 @@ See [Development Background and Design Rationale](docs/DEVELOPMENT_BACKGROUND_en
 
 ### Follow-up comparisons on practical documents (November–December 2026)
 
-After the initial selection, we compared standard NDLOCR-Lite (distinct from its classical-book counterpart) with PaddleOCR on financial tables in printed Japanese documents. At 180 dpi, the original-layout runs had matching recorded input raster SHA-256 hashes and dimensions for every page of each source document.
+After the initial selection, we compared standard NDLOCR-Lite (distinct from its classical-book counterpart) with PaddleOCR on financial tables in printed Japanese documents. In particular, both engines were evaluated on the same six 180-dpi upright images of previously sideways budget tables.
 
-| Selected nonblank amount positions | NDLOCR-Lite | PaddleOCR |
+| Selected nonblank amount positions and input condition | NDLOCR-Lite | PaddleOCR |
 | --- | ---: | ---: |
-| Financial statement tables: 215 positions | 70.2% (151/215) | 94.9% (204/215) |
-| Budget tables: 537 positions | 65.9% (354/537) | 81.6% (438/537) |
+| **Budget tables, 537 positions, upright (identical scoring rules)** | 62.0% (333/537) | 98.7% (530/537) |
+| Same budget tables, original layout (identical scoring rules) | 65.4% (351/537) | 81.6% (438/537) |
+| Financial statement tables, 215 positions, original layout (different scoring rules) | 70.2% (151/215) | 94.9% (204/215) |
 
-These are amount-token match rates against AI-reviewed image transcriptions. Thousands separators were retained in the first case and commas removed in the second. The references were not independently human-validated; positions were purposefully selected and evaluation involved spatial assignment. These are not full-table character accuracy or logical table-reconstruction accuracy.
+For the budget tables, NDLOCR-Lite directly processed upright PNGs with the same SHA-256 hashes as the prepared PNGs previously passed to PaddleOCR. The identical scoring rule requires a single recognized item whose bounding-box center is inside the same cell rectangle; commas and surrounding whitespace are removed, without other recovery adjustments. All four conditions matched all 165 blank positions. Under the earlier review-assisted rule that permits limited separation of amounts from merged notes, upright PaddleOCR matched 537/537 amounts.
 
-In the second case, rotating sideways tables by 90 degrees before PaddleOCR yielded matches at all 537 positions. This changed the input condition; another comparison found a missing amount after rotation. It does not mean this tool automatically detects, rotates or splits tables.
+The financial statement evaluation retained thousands separators and allowed limited separation of merged items; the two samples should not be pooled. These are matches against AI-reviewed image transcriptions, not independently human-validated reference data. They involve detection, recognition and spatial assignment at purposefully selected positions, not general character accuracy or logical table reconstruction. A separate comparison also found a missing amount after rotation.
 
-On ordinary body text in the November study (101 selected lines and 1,959 reference characters), NDLOCR-Lite instead performed better: character error rates were 0.102% and 4.543% for NDLOCR-Lite and PaddleOCR respectively. The choice of PaddleOCR reflects the goal of recognizing text inside tables and creating searchable PDFs, not superiority across all Japanese documents.
+### Choosing an OCR tool for the material
+
+On ordinary body text in November (101 selected lines, 1,959 reference characters), character error rates were 0.102% for NDLOCR-Lite and 4.543% for PaddleOCR. For documents dominated by ordinary Japanese body text, especially vertical writing and multiple columns, we recommend considering another OCR tool, such as NDLOCR-Lite, whose recognition, reading order and text-layer placement suit the material.
+
+This pipeline lays out recognized strings horizontally within bounding rectangles and processes them by top and then left coordinates. It does not provide dedicated vertical-text placement or precise reconstruction of multi-column reading order. Correct recognition does not guarantee the expected search positions or copy order in a searchable PDF.
+
+### Splitting and rotating before OCR, then restoring the layout
+
+Consider rotating sideways tables upright before OCR. For documents mixing body text and tables, the separately published [PDF Workbench](https://github.com/brontelandscape54-ops/pdf-workbench-public) GUI can split PDF pages into regions and specify OCR rotation for each region. One possible workflow is to use a suitable OCR tool for body text and this pipeline for upright tables.
+
+PDF Workbench restores externally OCR-processed searchable PDF pages to their original layout and orientation. When combining different engines, users must arrange the result pages in the split-document order, preserving page count, order and normalized positional relationships. It does not semantically classify body text versus tables or automatically select OCR engines. This pipeline itself does not automatically rotate or split tables. The complete mixed-engine workflow was not tested in this evaluation.
 
 ## Searchable PDFs for documents containing tables
 
