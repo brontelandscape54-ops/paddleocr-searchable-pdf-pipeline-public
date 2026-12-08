@@ -36,6 +36,21 @@ Marker also gave good recognition results, but its processing cost on the develo
 
 See [Development Background and Design Rationale](docs/DEVELOPMENT_BACKGROUND_en.md) and [OCR Selection History Supplement](docs/OCR_SELECTION_HISTORY_SUPPLEMENT_en.md) for the comparison history and evaluation limits.
 
+### Follow-up comparisons on practical documents (November–December 2026)
+
+After the initial selection, we compared standard NDLOCR-Lite (distinct from its classical-book counterpart) with PaddleOCR on financial tables in printed Japanese documents. At 180 dpi, the original-layout runs had matching recorded input raster SHA-256 hashes and dimensions for every page of each source document.
+
+| Selected nonblank amount positions | NDLOCR-Lite | PaddleOCR |
+| --- | ---: | ---: |
+| Financial statement tables: 215 positions | 70.2% (151/215) | 94.9% (204/215) |
+| Budget tables: 537 positions | 65.9% (354/537) | 81.6% (438/537) |
+
+These are amount-token match rates against AI-reviewed image transcriptions. Thousands separators were retained in the first case and commas removed in the second. The references were not independently human-validated; positions were purposefully selected and evaluation involved spatial assignment. These are not full-table character accuracy or logical table-reconstruction accuracy.
+
+In the second case, rotating sideways tables by 90 degrees before PaddleOCR yielded matches at all 537 positions. This changed the input condition; another comparison found a missing amount after rotation. It does not mean this tool automatically detects, rotates or splits tables.
+
+On ordinary body text in the November study (101 selected lines and 1,959 reference characters), NDLOCR-Lite instead performed better: character error rates were 0.102% and 4.543% for NDLOCR-Lite and PaddleOCR respectively. The choice of PaddleOCR reflects the goal of recognizing text inside tables and creating searchable PDFs, not superiority across all Japanese documents.
+
 ## Searchable PDFs for documents containing tables
 
 Recognition of text inside tables is provided by PaddleOCR. This tool uses recognized strings and text-region coordinates to add an invisible text layer to page images. It preserves the visual appearance of rules, tables and illustrations without reconstructing rows or columns, while making recognized text searchable and copyable.

@@ -485,6 +485,30 @@ The project also has clear limits:
 
 The pipeline is particularly suited to cases where the **original page appearance should remain authoritative, while as much text as possible—including text inside tables and uncommon CJK characters—should become searchable**.
 
+## 21. Follow-up evaluation on practical documents (November–December 2026)
+
+The June 231-TableCell experiment measured relative agreement with Marker output. Subsequent practical review of other printed Japanese documents used original images as references. These observations were made after selection; they support the intended use rather than constituting evidence available at the initial decision. This comparison uses standard NDLOCR-Lite, distinct from its classical-book counterpart.
+
+| Material and condition | Nonblank amount positions | NDLOCR-Lite | PaddleOCR |
+| --- | ---: | ---: | ---: |
+| November 29: financial statement tables, 180 dpi original layout | 215 | 151 (70.2%) | 204 (94.9%) |
+| December 1: budget tables, 180 dpi original layout | 537 | 354 (65.9%) | 438 (81.6%) |
+| Same budget tables, 180 dpi upright PaddleOCR | 537 | — | 537 (100.0%) |
+
+For the original-layout NDL and Paddle runs, recorded input raster SHA-256 hashes and dimensions agreed for all 132 and 53 physical pages respectively. The consolidation did not independently rehash PNG bytes. Upright PaddleOCR used a different input condition; exact old/new runtime and renderer equivalence was not established. The November table experiment recorded NDLOCR-Lite 1.3.1, PaddleOCR 3.7.0 / PaddleX 3.7.1 / ONNX Runtime 1.23.2 and PP-OCRv6 small; the December upright run also used PP-OCRv6 small. Cache observations do not directly prove which model files were opened.
+
+The 215-position evaluation retained thousands separators and negative markers, ignoring whitespace; 56 blank positions were counted separately. Correct zero recognition was 0/26 for NDL and 25/26 for Paddle; recognition of the negative-amount marker ▲ was 0/29 and 29/29. Recognition of this symbol is distinct from agreement of the entire amount. The 537-position evaluation removed commas and surrounding whitespace; none of the three runs had assigned recognition at the 165 blank positions. Both evaluations involved spatial assignment and limited separation of amounts from merged notes. The two samples use different comparison rules and should not be pooled.
+
+### Preprocessing effects and a counterexample
+
+In a November 30 same-job comparison of 28 amounts, unsplit/unrotated and split/unrotated PaddleOCR each matched 26/28; split/upright matched 28/28. This reused existing AI reference amounts, not an independent new sample. In another December 1 comparison of 35 amounts, original-layout PaddleOCR matched 35/35 and upright PaddleOCR 34/35, missing one zero. Higher confidence is not higher accuracy when the recognized item populations differ. Rotation was external image preprocessing, not an automatic rotation or splitting feature of this pipeline.
+
+### Body text and intended use
+
+On ordinary body text under matching recorded 180-dpi raster conditions on November 29 (101 selected lines from seven pages, 1,959 reference characters), line-aligned CER was 2/1,959 (0.102%) for NDL and 89/1,959 (4.543%) for Paddle. Exact lines were 100/101 and 52/101. With punctuation and related characters excluded, the respective edit counts were 2 and 12 over 1,810 reference characters. NDL also gave better reading order within selected paragraphs; this was not a whole-page detection recall or cross-column order evaluation.
+
+These are AI image reviews with access to OCR outputs, not independently human-validated random-sample benchmarks. They support selecting NDL first for body text and Paddle first for table amounts in these materials, with important positions checked against the original image. They do not establish 100% recognition on all tables, superiority on all Japanese documents, or logical cell reconstruction. Source documents, actual amounts and original OCR data are private; only anonymized aggregates, methods and limitations are included here.
+
 ---
 
 For technical usage, see the [README](../README_en.md).
