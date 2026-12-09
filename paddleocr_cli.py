@@ -599,14 +599,14 @@ def main(argv: list[str] | None = None) -> int:
         "--generate-150dpi-pdf",
         dest="generate_150dpi_pdf",
         action="store_true",
-        default=None,
-        help="Require a compressed searchable PDF (Ghostscript required)",
+        default=False,
+        help="Also generate a 150-dpi compressed searchable PDF (requires Ghostscript; default: off)",
     )
     compression.add_argument(
         "--no-generate-150dpi-pdf",
         dest="generate_150dpi_pdf",
         action="store_false",
-        help="Disable compressed PDF generation",
+        help="Generate only the normal searchable PDF (default; retained for compatibility)",
     )
     args = parser.parse_args(argv)
     input_path = Path(args.input_path).expanduser().resolve()
@@ -622,28 +622,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.check:
             print("[OK] preflight completed; no job created")
             return 0
-        ghostscript_available = any(
+        generate_compressed = args.generate_150dpi_pdf
+        if generate_compressed and not any(
             shutil.which(name) is not None
             for name in ("gs", "gswin64c.exe", "gswin32c.exe")
-        )
-
-        if args.generate_150dpi_pdf is True:
-            generate_compressed = True
-            if not ghostscript_available:
-                raise PipelineError(
-                    "150dpi PDF explicitly requested, but Ghostscript "
-                    "is not available"
-                )
-        elif args.generate_150dpi_pdf is False:
-            generate_compressed = False
-        else:
-            generate_compressed = ghostscript_available
-            if not ghostscript_available:
-                print(
-                    "[WARN] Ghostscript unavailable; generating only "
-                    "the normal searchable PDF",
-                    flush=True,
-                )
+        ):
+            raise PipelineError(
+                "150dpi PDF explicitly requested, but Ghostscript "
+                "is not available"
+            )
 
         paths = paths_for(input_path, ROOT, args.job_name, dt.datetime.now())
         run_pipeline(

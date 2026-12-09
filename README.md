@@ -12,7 +12,7 @@ PaddleOCRを利用して、PDF・単一画像・画像フォルダから検索�
 
 - **表や一覧表を含む文書のOCR** — 開発時の比較で良好な結果を得たPaddleOCRを利用します。
 - **検索可能PDFの自動生成** — ページ画像に認識文字列を透明なUnicodeテキストとして重ね、表・罫線・図版などの見た目を保持します。
-- **複数ページの一括処理** — PDF・画像からOCR、PDF結合、検証までを自動化し、Ghostscriptがあれば150dpi版も生成します。
+- **複数ページの一括処理** — PDF・画像からOCR、PDF結合、検証までを自動化し、明示指定時のみ150dpi圧縮版も生成できます（Ghostscript必須）。
 - **OCR結果の保存** — ページ別および統合テキスト、認識文字列・文字領域の座標・信頼度を含むJSON、実行記録をZIPにまとめます。
 - **日本語フォントへの対応** — M PLUS 1p と Jigmo / Jigmo2 / Jigmo3 により、認識済みの旧字・異体字・CJK拡張文字をできる限りPDF文字層に収録します。文字認識モデル自体を改良する機能ではありません。
 - **検証と長期保全** — 入力の識別情報、実行環境、モデルキャッシュ候補の観測記録を保存し、PDFの抽出テキストとZIPの整合性を検証します。
@@ -81,7 +81,7 @@ PDF / 画像 / 画像フォルダ
 → ページごとの検索可能PDF
 → PDF結合
 → 検索テキスト検証
-→ Ghostscriptが利用可能なら150dpi圧縮版PDFを標準生成
+→ 明示指定時のみ150dpi圧縮版PDFを生成（Ghostscript必須）
 → OCR成果物ZIPの検証・保全・中間生成物整理
 ```
 
@@ -268,7 +268,7 @@ jobs/<job_name>/
 ├── <name>_paddle_ocr_bundle.zip
 ├── searchable_pdf/
 │   ├── <name>_paddleocr_searchable.pdf
-│   └── <name>_paddleocr_searchable_small_150dpi.pdf  # Ghostscriptがある場合
+│   └── <name>_paddleocr_searchable_small_150dpi.pdf  # --generate-150dpi-pdf 指定時のみ
 └── logs/
     ├── finalization_status.log
     └── （工程ログ・timing_summary.log等）
@@ -279,14 +279,13 @@ ZIPには統合TXT・Markdown・JSON・JSONL、
 実行設定・工程ログ等を収めます。
 検索可能PDFはZIPに含めず、その外側に保持します。
 
-Ghostscriptが見つかる場合は、標準で150dpi圧縮版PDFも生成します。
-Ghostscriptが見つからなければ警告を表示し、
-通常版PDFのみを生成します。
+標準では通常版PDFだけを生成します。Ghostscriptが導入されていても、150dpi圧縮版は自動生成しません。
+通常実行にGhostscriptは不要で、未導入による警告もありません。
 
-`--generate-150dpi-pdf`は圧縮版を必須とする指定です。
-Ghostscriptがない場合はエラーになります。
+圧縮版も必要な場合だけ `--generate-150dpi-pdf` を指定します。
+Ghostscriptがない場合はジョブ作成前にエラーになります。
 
-`--no-generate-150dpi-pdf`は圧縮版の生成を無効化します。
+`--no-generate-150dpi-pdf` は標準動作と同じで、既存コマンドとの互換性のため保持します。
 
 Ghostscriptが検出されても圧縮工程自体が失敗した場合は、
 ジョブは失敗扱いとなり、中間生成物を保持します。
@@ -361,7 +360,7 @@ Windows PowerShellでは対応する環境変数を `$env:PADDLE_NORMALIZE_PDF =
 
 ## 検証とsmoke test
 
-検索可能PDFの生成後、ページ数と抽出可能な文字を検証し、OCR成果物をZIPに収録して整合性を検査します。150dpi圧縮版PDFはGhostscriptが利用可能なら標準で生成し、ページ数と抽出テキストの保持を検証します。Ghostscriptがなくても通常版の検索可能PDFは作成できます。
+検索可能PDFの生成後、ページ数と抽出可能な文字を検証し、OCR成果物をZIPに収録して整合性を検査します。150dpi圧縮版PDFは明示指定時のみ生成し、ページ数と抽出テキストの保持を検証します。Ghostscriptがなくても通常版の検索可能PDFは作成できます。
 
 公開版に含まれるPython回帰テストは、**セットアップ後**にmacOSで次のように実行できます。
 

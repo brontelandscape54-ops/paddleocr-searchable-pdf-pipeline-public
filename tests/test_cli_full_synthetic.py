@@ -244,14 +244,19 @@ class SyntheticCliEndToEndTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
     def test_default_run_finishes_and_cleans(self):
-        result, output, errors = self.run_synthetic_cli()
+        result, output, errors = self.run_synthetic_cli(
+            ghostscript_available=True
+        )
 
         self.assertEqual(result, 0, errors)
         self.assertTrue(self.archive.is_file())
         self.assertTrue(self.paths["merged"].is_file())
-        self.assertTrue(self.paths["small"].is_file())
+        self.assertFalse(self.paths["small"].exists())
+        self.assertFalse(
+            (self.job / "logs" / "07_compress_pdf.log").exists()
+        )
         self.assertIn(
-            "compressed_pdf_requested=1\n",
+            "compressed_pdf_requested=0\n",
             self.status_text(),
         )
         self.assertFalse(
@@ -311,7 +316,10 @@ class SyntheticCliEndToEndTests(unittest.TestCase):
         self.assertTrue(self.archive.is_file())
         self.assertTrue(self.paths["merged"].is_file())
         self.assertFalse(self.paths["small"].exists())
-        self.assertIn("Ghostscript unavailable", output)
+        self.assertNotIn("Ghostscript unavailable", output)
+        self.assertFalse(
+            (self.job / "logs" / "07_compress_pdf.log").exists()
+        )
         self.assertIn(
             "compressed_pdf_requested=0\n",
             self.status_text(),

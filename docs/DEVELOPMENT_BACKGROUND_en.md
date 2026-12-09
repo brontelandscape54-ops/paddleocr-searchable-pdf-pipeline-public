@@ -360,7 +360,7 @@ PDF / image / image folder
 → searchable PDF generation
 → page merge
 → extracted-text verification
-→ default 150-dpi compression when Ghostscript is available
+→ optional 150-dpi compression only when explicitly requested (Ghostscript required)
 → post-compression text-retention verification
 → verified OCR ZIP with identity and preservation records
 → cleanup of known intermediates
